@@ -1,0 +1,308 @@
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --fg: #050505;
+  --muted: #5f6268;
+  --line: #d9dde3;
+  --button-bg: #f2f4f7;
+  --button-fg: #050505;
+  --button-active-bg: #050505;
+  --button-active-fg: #ffffff;
+  --accent: #0f766e;
+  --danger: #c2410c;
+  --shadow: 0 24px 70px rgba(15, 23, 42, 0.12);
+}
+
+body.dark,
+.pip-body.dark {
+  color-scheme: dark;
+  --bg: #000000;
+  --fg: #ffffff;
+  --muted: #b5b8bf;
+  --line: #30343a;
+  --button-bg: #17191d;
+  --button-fg: #ffffff;
+  --button-active-bg: #ffffff;
+  --button-active-fg: #000000;
+  --accent: #2dd4bf;
+  --danger: #fb923c;
+  --shadow: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--button-bg);
+  color: var(--button-fg);
+  padding: 0 18px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--fg);
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.app {
+  width: min(1120px, calc(100% - 32px));
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 32px 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 22px;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.8rem, 5vw, 3.6rem);
+  line-height: 1;
+}
+
+.mode-switch,
+.button-row,
+.preset-row,
+.option-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.mode-button.active,
+.primary-button,
+.segmented-control input:checked + span {
+  background: var(--button-active-bg);
+  color: var(--button-active-fg);
+  border-color: var(--button-active-bg);
+}
+
+.time-panel {
+  padding: 28px 0 22px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.time-display {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: clamp(3.4rem, 13vw, 10.8rem);
+  font-weight: 950;
+  line-height: 0.95;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.status-text {
+  min-height: 1.6em;
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: clamp(1rem, 2.4vw, 1.35rem);
+  font-weight: 800;
+}
+
+.timer-controls,
+.options {
+  display: grid;
+  gap: 16px;
+}
+
+.time-inputs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.time-inputs label {
+  display: grid;
+  gap: 7px;
+  color: var(--muted);
+  font-weight: 900;
+}
+
+.time-inputs input {
+  width: 100%;
+  min-height: 56px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--fg);
+  padding: 0 14px;
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+.segmented-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.segmented-control legend {
+  width: 100%;
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-weight: 900;
+}
+
+.segmented-control input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.segmented-control span {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--button-bg);
+  color: var(--button-fg);
+  padding: 0 18px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ghost-button {
+  white-space: nowrap;
+}
+
+.done {
+  animation: flash 700ms ease-in-out 4;
+}
+
+@keyframes flash {
+  50% {
+    background: var(--danger);
+    color: #ffffff;
+  }
+}
+
+.pip-body {
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  overflow: hidden;
+}
+
+.pip-view {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4vh;
+  padding: 4vh 4vw;
+  text-align: center;
+}
+
+.pip-time {
+  width: 100%;
+  min-width: 0;
+  font-size: min(24vw, 38vh);
+  font-weight: 950;
+  line-height: 0.96;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.pip-body.clock .pip-time {
+  font-size: min(19vw, 78vh);
+}
+
+.pip-controls {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  width: min(92vw, 520px);
+}
+
+.pip-controls[hidden] {
+  display: none;
+}
+
+.pip-controls button {
+  flex: 1 1 0;
+  min-height: 42px;
+  padding: 0 14px;
+  font-size: clamp(0.92rem, 4vw, 1.25rem);
+}
+
+@media (max-width: 680px) {
+  .app {
+    width: min(100% - 20px, 1120px);
+    padding: 20px 0;
+    justify-content: flex-start;
+  }
+
+  .app-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .time-inputs {
+    grid-template-columns: 1fr;
+  }
+
+  button,
+  .segmented-control span {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}

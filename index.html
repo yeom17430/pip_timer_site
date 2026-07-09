@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PIP Timer & Clock</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <main class="app" aria-labelledby="app-title">
+      <header class="app-header">
+        <div>
+          <p class="eyebrow">Picture-in-Picture</p>
+          <h1 id="app-title">PIP Timer & Clock</h1>
+        </div>
+        <button class="ghost-button" id="themeToggle" type="button">다크 모드</button>
+      </header>
+
+      <section class="mode-switch" aria-label="모드 선택">
+        <button class="mode-button active" id="timerModeButton" type="button" aria-pressed="true">타이머 모드</button>
+        <button class="mode-button" id="clockModeButton" type="button" aria-pressed="false">시계 모드</button>
+      </section>
+
+      <section class="time-panel" aria-live="polite">
+        <div class="time-display" id="timeDisplay">00:25:00</div>
+        <p class="status-text" id="statusText">상태: 대기 중</p>
+      </section>
+
+      <section class="timer-controls" id="timerControls" aria-label="타이머 설정 및 조작">
+        <div class="time-inputs">
+          <label>
+            <span>시</span>
+            <input id="hoursInput" type="number" min="0" max="99" inputmode="numeric" value="0">
+          </label>
+          <label>
+            <span>분</span>
+            <input id="minutesInput" type="number" min="0" max="59" inputmode="numeric" value="25">
+          </label>
+          <label>
+            <span>초</span>
+            <input id="secondsInput" type="number" min="0" max="59" inputmode="numeric" value="0">
+          </label>
+        </div>
+
+        <div class="preset-row" aria-label="프리셋 타이머">
+          <button type="button" data-preset="60">1분</button>
+          <button type="button" data-preset="300">5분</button>
+          <button type="button" data-preset="600">10분</button>
+          <button type="button" data-preset="1500">25분</button>
+          <button type="button" data-preset="3000">50분</button>
+        </div>
+
+        <div class="button-row">
+          <button class="primary-button" id="startPauseButton" type="button">시작</button>
+          <button id="resetButton" type="button">초기화</button>
+        </div>
+      </section>
+
+      <section class="options" aria-label="옵션">
+        <fieldset class="segmented-control">
+          <legend>PIP 크기</legend>
+          <label>
+            <input type="radio" name="pipSize" value="small">
+            <span>작게</span>
+          </label>
+          <label>
+            <input type="radio" name="pipSize" value="medium">
+            <span>보통</span>
+          </label>
+          <label>
+            <input type="radio" name="pipSize" value="large">
+            <span>크게</span>
+          </label>
+        </fieldset>
+
+        <div class="option-buttons">
+          <button class="primary-button" id="pipButton" type="button">PIP 모드 열기</button>
+          <button id="alarmToggle" type="button">알람 켜짐</button>
+          <button id="alarmPreview" type="button">알람 미리 듣기</button>
+        </div>
+      </section>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>
