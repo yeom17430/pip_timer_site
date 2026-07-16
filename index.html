@@ -44,15 +44,15 @@
         <div class="time-inputs">
           <label>
             <span>시</span>
-            <input id="hoursInput" type="number" min="0" max="99" inputmode="numeric" value="0">
+            <input id="hoursInput" type="text" inputmode="numeric" pattern="[0-9]*" data-min="0" data-max="99" value="0">
           </label>
           <label>
             <span>분</span>
-            <input id="minutesInput" type="number" min="0" max="59" inputmode="numeric" value="25">
+            <input id="minutesInput" type="text" inputmode="numeric" pattern="[0-9]*" data-min="0" data-max="59" value="25">
           </label>
           <label>
             <span>초</span>
-            <input id="secondsInput" type="number" min="0" max="59" inputmode="numeric" value="0">
+            <input id="secondsInput" type="text" inputmode="numeric" pattern="[0-9]*" data-min="0" data-max="59" value="0">
           </label>
         </div>
 

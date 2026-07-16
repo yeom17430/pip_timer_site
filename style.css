@@ -38,6 +38,10 @@ body {
   min-height: 100%;
 }
 
+body.fullscreen-open {
+  overflow: hidden;
+}
+
 body {
   margin: 0;
   background: var(--bg);
@@ -185,6 +189,65 @@ h1 {
   text-align: center;
 }
 
+.time-panel.app-fullscreen {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100vw;
+  height: 100dvh;
+  padding: 5vw;
+  border: 0;
+  background: var(--bg);
+  color: var(--fg);
+  text-align: center;
+}
+
+.time-panel.app-fullscreen .fullscreen-mode-switch {
+  position: fixed;
+  top: 24px;
+  left: 24px;
+  display: flex;
+  gap: 8px;
+}
+
+.time-panel.app-fullscreen .time-display {
+  font-size: min(22vw, 42vh);
+  white-space: nowrap;
+}
+
+.time-panel.app-fullscreen .status-text {
+  font-size: clamp(1rem, 2vw, 2rem);
+}
+
+.time-panel.app-fullscreen .fullscreen-controls:not([hidden]) {
+  display: grid;
+  gap: 14px;
+  width: min(92vw, 520px);
+  margin-top: 4vh;
+}
+
+.time-panel.app-fullscreen .fullscreen-controls .button-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.time-panel.app-fullscreen .fullscreen-controls button {
+  min-height: 54px;
+  font-size: clamp(1rem, 2vw, 1.35rem);
+}
+
+.time-panel.app-fullscreen .fullscreen-exit {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  display: inline-flex;
+  align-items: center;
+}
+
 .time-panel:fullscreen .fullscreen-mode-switch,
 .time-panel:-webkit-full-screen .fullscreen-mode-switch {
   position: fixed;
@@ -305,6 +368,10 @@ h1 {
 
 .time-panel.done:fullscreen,
 .time-panel.done:-webkit-full-screen {
+  animation: fullscreen-flash 700ms ease-in-out 4;
+}
+
+.time-panel.done.app-fullscreen {
   animation: fullscreen-flash 700ms ease-in-out 4;
 }
 
@@ -482,12 +549,14 @@ h1 {
   }
 
   .time-panel:fullscreen,
-  .time-panel:-webkit-full-screen {
+  .time-panel:-webkit-full-screen,
+  .time-panel.app-fullscreen {
     padding: max(76px, env(safe-area-inset-top)) 12px max(76px, env(safe-area-inset-bottom));
   }
 
   .time-panel:fullscreen .fullscreen-mode-switch,
-  .time-panel:-webkit-full-screen .fullscreen-mode-switch {
+  .time-panel:-webkit-full-screen .fullscreen-mode-switch,
+  .time-panel.app-fullscreen .fullscreen-mode-switch {
     top: max(10px, env(safe-area-inset-top));
     right: 10px;
     left: 10px;
@@ -496,7 +565,8 @@ h1 {
   }
 
   .time-panel:fullscreen .fullscreen-mode-switch button,
-  .time-panel:-webkit-full-screen .fullscreen-mode-switch button {
+  .time-panel:-webkit-full-screen .fullscreen-mode-switch button,
+  .time-panel.app-fullscreen .fullscreen-mode-switch button {
     min-width: 0;
     min-height: 44px;
     padding: 0 6px;
@@ -504,17 +574,20 @@ h1 {
   }
 
   .time-panel:fullscreen .time-display,
-  .time-panel:-webkit-full-screen .time-display {
+  .time-panel:-webkit-full-screen .time-display,
+  .time-panel.app-fullscreen .time-display {
     font-size: min(20vw, 26vh);
   }
 
   .time-panel:fullscreen .fullscreen-controls:not([hidden]),
-  .time-panel:-webkit-full-screen .fullscreen-controls:not([hidden]) {
+  .time-panel:-webkit-full-screen .fullscreen-controls:not([hidden]),
+  .time-panel.app-fullscreen .fullscreen-controls:not([hidden]) {
     width: min(100%, 480px);
   }
 
   .time-panel:fullscreen .fullscreen-exit,
-  .time-panel:-webkit-full-screen .fullscreen-exit {
+  .time-panel:-webkit-full-screen .fullscreen-exit,
+  .time-panel.app-fullscreen .fullscreen-exit {
     top: auto;
     right: 10px;
     bottom: max(10px, env(safe-area-inset-bottom));

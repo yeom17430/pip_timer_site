@@ -28,6 +28,7 @@ const state = {
 
 let tickId = null;
 let pipWindow = null;
+let appFullscreen = false;
 
 const elements = {
   body: document.body,
@@ -305,7 +306,7 @@ function render() {
       ? "재개"
       : "시작";
   elements.alarmToggle.textContent = state.alarmEnabled ? "알람 켜짐" : "알람 꺼짐";
-  elements.fullscreenButton.textContent = getFullscreenElement() ? "전체화면 종료" : "전체화면 열기";
+  elements.fullscreenButton.textContent = getFullscreenElement() || appFullscreen ? "전체화면 종료" : "전체화면 열기";
   const hasFullscreenControls = state.mode !== "clock";
   elements.fullscreenControls.hidden = !hasFullscreenControls;
   elements.fullscreenModeButtons.forEach((button) => {
@@ -353,18 +354,33 @@ function getFullscreenElement() {
   return document.fullscreenElement || document.webkitFullscreenElement || null;
 }
 
+function setAppFullscreen(enabled) {
+  appFullscreen = enabled;
+  elements.timePanel.classList.toggle("app-fullscreen", enabled);
+  elements.body.classList.toggle("fullscreen-open", enabled);
+  render();
+}
+
 async function enterFullscreen() {
-  if (elements.timePanel.requestFullscreen) {
-    await elements.timePanel.requestFullscreen();
-  } else if (elements.timePanel.webkitRequestFullscreen) {
-    elements.timePanel.webkitRequestFullscreen();
-  } else {
-    throw new Error("Fullscreen API is not supported.");
+  try {
+    if (elements.timePanel.requestFullscreen) {
+      await elements.timePanel.requestFullscreen();
+      return;
+    }
+    if (elements.timePanel.webkitRequestFullscreen) {
+      elements.timePanel.webkitRequestFullscreen();
+      return;
+    }
+  } catch {
+    // iOS 등 요소 전체화면을 제한하는 브라우저에서는 앱 내부 전체화면을 사용한다.
   }
+  setAppFullscreen(true);
 }
 
 async function exitFullscreen() {
-  if (document.exitFullscreen) {
+  if (appFullscreen) {
+    setAppFullscreen(false);
+  } else if (document.exitFullscreen) {
     await document.exitFullscreen();
   } else if (document.webkitExitFullscreen) {
     document.webkitExitFullscreen();
@@ -443,15 +459,15 @@ async function openPip() {
       <div class="pip-timer-settings" hidden>
         <label>
           <span>시</span>
-          <input type="number" min="0" max="99" inputmode="numeric" data-pip-time="hours">
+          <input type="text" inputmode="numeric" pattern="[0-9]*" data-min="0" data-max="99" data-pip-time="hours">
         </label>
         <label>
           <span>분</span>
-          <input type="number" min="0" max="59" inputmode="numeric" data-pip-time="minutes">
+          <input type="text" inputmode="numeric" pattern="[0-9]*" data-min="0" data-max="59" data-pip-time="minutes">
         </label>
         <label>
           <span>초</span>
-          <input type="number" min="0" max="59" inputmode="numeric" data-pip-time="seconds">
+          <input type="text" inputmode="numeric" pattern="[0-9]*" data-min="0" data-max="59" data-pip-time="seconds">
         </label>
       </div>
       <div class="pip-controls" hidden>
@@ -486,11 +502,15 @@ async function openPip() {
       setStatus("대기 중");
       render();
     };
-    input.addEventListener("input", updateFromPipInputs);
-    input.addEventListener("change", () => {
-      input.value = clampNumber(input.value, Number(input.min), Number(input.max));
+    input.addEventListener("input", () => {
+      input.value = input.value.replace(/\D/g, "");
       updateFromPipInputs();
     });
+    input.addEventListener("blur", () => {
+      input.value = clampNumber(input.value, Number(input.dataset.min), Number(input.dataset.max));
+      updateFromPipInputs();
+    });
+    input.addEventListener("focus", () => window.setTimeout(() => input.select(), 0));
   });
   pipWindow.document.querySelector("[data-pip-start]").addEventListener("click", () => {
     if (state.mode === "stopwatch") {
@@ -544,11 +564,15 @@ function bindEvents() {
   elements.clockModeButton.addEventListener("click", () => setMode("clock"));
 
   [elements.hoursInput, elements.minutesInput, elements.secondsInput].forEach((input) => {
-    input.addEventListener("change", () => {
-      input.value = clampNumber(input.value, Number(input.min), Number(input.max));
+    input.addEventListener("input", () => {
+      input.value = input.value.replace(/\D/g, "");
       updateTimerFromInputs();
     });
-    input.addEventListener("input", updateTimerFromInputs);
+    input.addEventListener("blur", () => {
+      input.value = clampNumber(input.value, Number(input.dataset.min), Number(input.dataset.max));
+      updateTimerFromInputs();
+    });
+    input.addEventListener("focus", () => window.setTimeout(() => input.select(), 0));
   });
 
   elements.presetButtons.forEach((button) => {
@@ -603,7 +627,7 @@ function bindEvents() {
 
   elements.fullscreenButton.addEventListener("click", async () => {
     try {
-      if (getFullscreenElement()) {
+      if (getFullscreenElement() || appFullscreen) {
         await exitFullscreen();
       } else {
         await enterFullscreen();
@@ -614,7 +638,7 @@ function bindEvents() {
     render();
   });
   elements.fullscreenExitButton.addEventListener("click", () => {
-    if (getFullscreenElement()) {
+    if (getFullscreenElement() || appFullscreen) {
       exitFullscreen().catch(() => setStatus("전체화면 모드를 종료할 수 없습니다."));
     }
   });
