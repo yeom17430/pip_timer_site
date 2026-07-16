@@ -18,15 +18,29 @@
 
       <section class="mode-switch" aria-label="모드 선택">
         <button class="mode-button active" id="timerModeButton" type="button" aria-pressed="true">타이머 모드</button>
+        <button class="mode-button" id="stopwatchModeButton" type="button" aria-pressed="false">스톱워치 모드</button>
         <button class="mode-button" id="clockModeButton" type="button" aria-pressed="false">시계 모드</button>
       </section>
 
-      <section class="time-panel" aria-live="polite">
+      <section class="time-panel" id="timePanel" aria-live="polite">
+        <div class="fullscreen-mode-switch" id="fullscreenModeSwitch" aria-label="전체화면 모드 선택">
+          <button class="mode-button" type="button" data-fullscreen-mode="timer">타이머</button>
+          <button class="mode-button" type="button" data-fullscreen-mode="stopwatch">스톱워치</button>
+          <button class="mode-button" type="button" data-fullscreen-mode="clock">시계</button>
+        </div>
         <div class="time-display" id="timeDisplay">00:25:00</div>
         <p class="status-text" id="statusText">상태: 대기 중</p>
+        <div class="fullscreen-controls" id="fullscreenControls" hidden>
+          <div class="button-row">
+            <button class="primary-button" id="fullscreenStartPauseButton" type="button">시작</button>
+            <button id="fullscreenResetButton" type="button">초기화</button>
+          </div>
+        </div>
+        <button class="fullscreen-exit" id="fullscreenExitButton" type="button">전체화면 종료</button>
       </section>
 
       <section class="timer-controls" id="timerControls" aria-label="타이머 설정 및 조작">
+        <h2 class="control-title">타이머 실행</h2>
         <div class="time-inputs">
           <label>
             <span>시</span>
@@ -56,6 +70,14 @@
         </div>
       </section>
 
+      <section class="stopwatch-controls" id="stopwatchControls" aria-label="스톱워치 조작" hidden>
+        <h2 class="control-title">스톱워치 실행</h2>
+        <div class="button-row">
+          <button class="primary-button" id="stopwatchStartPauseButton" type="button">시작</button>
+          <button id="stopwatchResetButton" type="button">초기화</button>
+        </div>
+      </section>
+
       <section class="options" aria-label="옵션">
         <fieldset class="segmented-control">
           <legend>PIP 크기</legend>
@@ -75,6 +97,7 @@
 
         <div class="option-buttons">
           <button class="primary-button" id="pipButton" type="button">PIP 모드 열기</button>
+          <button id="fullscreenButton" type="button">전체화면 열기</button>
           <button id="alarmToggle" type="button">알람 켜짐</button>
           <button id="alarmPreview" type="button">알람 미리 듣기</button>
         </div>

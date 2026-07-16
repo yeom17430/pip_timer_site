@@ -144,10 +144,86 @@ h1 {
   font-weight: 800;
 }
 
+.fullscreen-exit {
+  display: none;
+}
+
+.control-title {
+  margin: 0;
+  color: var(--fg);
+  font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+  font-weight: 900;
+}
+
+.fullscreen-controls {
+  display: none;
+}
+
+.fullscreen-mode-switch {
+  display: none;
+}
+
 .timer-controls,
+.stopwatch-controls,
 .options {
   display: grid;
   gap: 16px;
+}
+
+.time-panel:fullscreen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100vw;
+  height: 100vh;
+  padding: 5vw;
+  border: 0;
+  background: var(--bg);
+  color: var(--fg);
+  text-align: center;
+}
+
+.time-panel:fullscreen .fullscreen-mode-switch {
+  position: fixed;
+  top: 24px;
+  left: 24px;
+  display: flex;
+  gap: 8px;
+}
+
+.time-panel:fullscreen .time-display {
+  font-size: min(22vw, 42vh);
+  white-space: nowrap;
+}
+
+.time-panel:fullscreen .status-text {
+  font-size: clamp(1rem, 2vw, 2rem);
+}
+
+.time-panel:fullscreen .fullscreen-controls:not([hidden]) {
+  display: grid;
+  gap: 14px;
+  width: min(92vw, 520px);
+  margin-top: 4vh;
+}
+
+.time-panel:fullscreen .fullscreen-controls .button-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.time-panel:fullscreen .fullscreen-controls button {
+  min-height: 54px;
+  font-size: clamp(1rem, 2vw, 1.35rem);
+}
+
+.time-panel:fullscreen .fullscreen-exit {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  display: inline-flex;
+  align-items: center;
 }
 
 .time-inputs {
@@ -219,7 +295,18 @@ h1 {
   animation: flash 700ms ease-in-out 4;
 }
 
+.time-panel.done:fullscreen {
+  animation: fullscreen-flash 700ms ease-in-out 4;
+}
+
 @keyframes flash {
+  50% {
+    background: var(--danger);
+    color: #ffffff;
+  }
+}
+
+@keyframes fullscreen-flash {
   50% {
     background: var(--danger);
     color: #ffffff;
@@ -250,6 +337,57 @@ h1 {
   text-align: center;
 }
 
+.pip-mode-switch {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  width: min(96vw, 560px);
+}
+
+.pip-mode-switch button {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: clamp(0.72rem, 3.2vw, 1rem);
+}
+
+.pip-timer-settings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: min(92vw, 520px);
+}
+
+.pip-timer-settings[hidden] {
+  display: none;
+}
+
+.pip-timer-settings label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: clamp(0.7rem, 3vw, 0.95rem);
+  font-weight: 900;
+}
+
+.pip-timer-settings input {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--fg);
+  padding: 0 8px;
+  text-align: center;
+  font-size: clamp(0.85rem, 4vw, 1.15rem);
+  font-weight: 900;
+}
+
+.pip-timer-settings input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .pip-time {
   width: 100%;
   min-width: 0;
@@ -267,14 +405,20 @@ h1 {
 }
 
 .pip-controls {
-  display: flex;
-  justify-content: center;
+  display: grid;
+  justify-items: center;
   gap: 10px;
   width: min(92vw, 520px);
 }
 
 .pip-controls[hidden] {
   display: none;
+}
+
+.pip-button-row {
+  display: flex;
+  gap: 10px;
+  width: 100%;
 }
 
 .pip-controls button {

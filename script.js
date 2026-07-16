@@ -20,6 +20,9 @@ const state = {
   remainingMs: Number(localStorage.getItem(STORAGE_KEYS.duration)) || 25 * 60 * 1000,
   initialMs: Number(localStorage.getItem(STORAGE_KEYS.duration)) || 25 * 60 * 1000,
   endTime: null,
+  stopwatchStatus: "idle",
+  stopwatchElapsedMs: 0,
+  stopwatchStartedAt: null,
   alarmEnabled: localStorage.getItem(STORAGE_KEYS.alarm) !== "false"
 };
 
@@ -31,15 +34,26 @@ const elements = {
   timeDisplay: document.querySelector("#timeDisplay"),
   statusText: document.querySelector("#statusText"),
   timerControls: document.querySelector("#timerControls"),
+  stopwatchControls: document.querySelector("#stopwatchControls"),
   timerModeButton: document.querySelector("#timerModeButton"),
+  stopwatchModeButton: document.querySelector("#stopwatchModeButton"),
   clockModeButton: document.querySelector("#clockModeButton"),
   hoursInput: document.querySelector("#hoursInput"),
   minutesInput: document.querySelector("#minutesInput"),
   secondsInput: document.querySelector("#secondsInput"),
   startPauseButton: document.querySelector("#startPauseButton"),
   resetButton: document.querySelector("#resetButton"),
+  stopwatchStartPauseButton: document.querySelector("#stopwatchStartPauseButton"),
+  stopwatchResetButton: document.querySelector("#stopwatchResetButton"),
   themeToggle: document.querySelector("#themeToggle"),
   pipButton: document.querySelector("#pipButton"),
+  fullscreenButton: document.querySelector("#fullscreenButton"),
+  fullscreenExitButton: document.querySelector("#fullscreenExitButton"),
+  fullscreenControls: document.querySelector("#fullscreenControls"),
+  fullscreenStartPauseButton: document.querySelector("#fullscreenStartPauseButton"),
+  fullscreenResetButton: document.querySelector("#fullscreenResetButton"),
+  fullscreenModeButtons: document.querySelectorAll("[data-fullscreen-mode]"),
+  timePanel: document.querySelector("#timePanel"),
   alarmToggle: document.querySelector("#alarmToggle"),
   alarmPreview: document.querySelector("#alarmPreview"),
   pipSizeInputs: document.querySelectorAll("input[name='pipSize']"),
@@ -52,6 +66,14 @@ function pad(value) {
 
 function formatMs(ms) {
   const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+}
+
+function formatStopwatch(ms) {
+  const totalSeconds = Math.floor(Math.max(0, ms) / 1000);
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
@@ -80,6 +102,27 @@ function setInputsFromMs(ms) {
   elements.hoursInput.value = Math.floor(totalSeconds / 3600);
   elements.minutesInput.value = Math.floor((totalSeconds % 3600) / 60);
   elements.secondsInput.value = totalSeconds % 60;
+  updatePipTimerInputs();
+}
+
+function updatePipTimerInputs() {
+  if (!pipWindow || pipWindow.closed) return;
+  const inputs = pipWindow.document.querySelectorAll("[data-pip-time]");
+  if (!inputs.length) return;
+
+  const totalSeconds = Math.floor(state.initialMs / 1000);
+  const values = {
+    hours: Math.floor(totalSeconds / 3600),
+    minutes: Math.floor((totalSeconds % 3600) / 60),
+    seconds: totalSeconds % 60
+  };
+
+  inputs.forEach((input) => {
+    if (pipWindow.document.activeElement !== input) {
+      input.value = values[input.dataset.pipTime];
+    }
+    input.disabled = state.timerStatus === "running" || state.mode !== "timer";
+  });
 }
 
 function setStatus(message) {
@@ -89,6 +132,7 @@ function setStatus(message) {
 
 function clearDoneEffects() {
   elements.body.classList.remove("done");
+  elements.timePanel.classList.remove("done");
   if (pipWindow && !pipWindow.closed) {
     pipWindow.document.body.classList.remove("done");
   }
@@ -110,18 +154,54 @@ function setMode(mode) {
   localStorage.setItem(STORAGE_KEYS.mode, mode);
 
   const isTimer = mode === "timer";
+  const isStopwatch = mode === "stopwatch";
   elements.timerControls.hidden = !isTimer;
+  elements.stopwatchControls.hidden = !isStopwatch;
   elements.timerModeButton.classList.toggle("active", isTimer);
-  elements.clockModeButton.classList.toggle("active", !isTimer);
+  elements.stopwatchModeButton.classList.toggle("active", isStopwatch);
+  elements.clockModeButton.classList.toggle("active", mode === "clock");
   elements.timerModeButton.setAttribute("aria-pressed", String(isTimer));
-  elements.clockModeButton.setAttribute("aria-pressed", String(!isTimer));
+  elements.stopwatchModeButton.setAttribute("aria-pressed", String(isStopwatch));
+  elements.clockModeButton.setAttribute("aria-pressed", String(mode === "clock"));
 
-  if (!isTimer) {
+  if (mode === "clock") {
     setStatus("시계 모드");
+  } else if (isStopwatch) {
+    setStatus(state.stopwatchStatus === "running" ? "스톱워치 실행 중" : state.stopwatchStatus === "paused" ? "일시정지" : "대기 중");
   } else if (state.timerStatus === "idle") {
     setStatus("대기 중");
   }
 
+  render();
+}
+
+function getStopwatchElapsed() {
+  if (state.stopwatchStatus !== "running") return state.stopwatchElapsedMs;
+  return state.stopwatchElapsedMs + (Date.now() - state.stopwatchStartedAt);
+}
+
+function startStopwatch() {
+  if (state.stopwatchStatus === "running") return;
+  state.stopwatchStartedAt = Date.now();
+  state.stopwatchStatus = "running";
+  setStatus("스톱워치 실행 중");
+  render();
+}
+
+function pauseStopwatch() {
+  if (state.stopwatchStatus !== "running") return;
+  state.stopwatchElapsedMs = getStopwatchElapsed();
+  state.stopwatchStartedAt = null;
+  state.stopwatchStatus = "paused";
+  setStatus("일시정지");
+  render();
+}
+
+function resetStopwatch() {
+  state.stopwatchStatus = "idle";
+  state.stopwatchElapsedMs = 0;
+  state.stopwatchStartedAt = null;
+  setStatus("대기 중");
   render();
 }
 
@@ -178,8 +258,11 @@ function completeTimer() {
   state.endTime = null;
   setStatus("타이머 완료!");
   elements.body.classList.remove("done");
+  elements.timePanel.classList.remove("done");
   void elements.body.offsetWidth;
+  void elements.timePanel.offsetWidth;
   elements.body.classList.add("done");
+  elements.timePanel.classList.add("done");
   flashPip();
   if (state.alarmEnabled) {
     playAlarm().catch(() => {
@@ -202,6 +285,8 @@ function render() {
 
   if (state.mode === "clock") {
     elements.timeDisplay.textContent = formatClock();
+  } else if (state.mode === "stopwatch") {
+    elements.timeDisplay.textContent = formatStopwatch(getStopwatchElapsed());
   } else {
     elements.timeDisplay.textContent = formatMs(state.remainingMs);
   }
@@ -214,7 +299,29 @@ function render() {
     elements.startPauseButton.textContent = "시작";
   }
 
+  elements.stopwatchStartPauseButton.textContent = state.stopwatchStatus === "running"
+    ? "일시정지"
+    : state.stopwatchStatus === "paused"
+      ? "재개"
+      : "시작";
   elements.alarmToggle.textContent = state.alarmEnabled ? "알람 켜짐" : "알람 꺼짐";
+  elements.fullscreenButton.textContent = document.fullscreenElement ? "전체화면 종료" : "전체화면 열기";
+  const hasFullscreenControls = state.mode !== "clock";
+  elements.fullscreenControls.hidden = !hasFullscreenControls;
+  elements.fullscreenModeButtons.forEach((button) => {
+    const isActive = button.dataset.fullscreenMode === state.mode;
+    button.classList.toggle("active", isActive);
+    button.setAttribute("aria-pressed", String(isActive));
+  });
+  if (hasFullscreenControls) {
+    const isStopwatch = state.mode === "stopwatch";
+    const status = isStopwatch ? state.stopwatchStatus : state.timerStatus;
+    elements.fullscreenStartPauseButton.textContent = status === "running"
+      ? "일시정지"
+      : status === "paused"
+        ? "재개"
+        : "시작";
+  }
   updatePip();
 }
 
@@ -246,21 +353,33 @@ function updatePip() {
   if (!pipWindow || pipWindow.closed) return;
   const pipTime = pipWindow.document.querySelector(".pip-time");
   const pipControls = pipWindow.document.querySelector(".pip-controls");
+  const pipTimerSettings = pipWindow.document.querySelector(".pip-timer-settings");
   const pipStartButton = pipWindow.document.querySelector("[data-pip-start]");
   if (!pipTime) return;
   pipWindow.document.body.classList.toggle("clock", state.mode === "clock");
   pipWindow.document.body.classList.toggle("timer", state.mode === "timer");
-  pipTime.textContent = state.mode === "clock" ? formatClock() : formatMs(state.remainingMs);
+  pipWindow.document.body.classList.toggle("stopwatch", state.mode === "stopwatch");
+  pipTime.textContent = state.mode === "clock"
+    ? formatClock()
+    : state.mode === "stopwatch"
+      ? formatStopwatch(getStopwatchElapsed())
+      : formatMs(state.remainingMs);
   if (pipControls) {
-    pipControls.hidden = state.mode !== "timer";
+    pipControls.hidden = state.mode === "clock";
   }
+  if (pipTimerSettings) {
+    pipTimerSettings.hidden = state.mode !== "timer";
+  }
+  pipWindow.document.querySelectorAll("[data-pip-mode]").forEach((button) => {
+    const isActive = button.dataset.pipMode === state.mode;
+    button.classList.toggle("active", isActive);
+    button.setAttribute("aria-pressed", String(isActive));
+  });
   if (pipStartButton) {
-    pipStartButton.textContent = state.timerStatus === "running"
-      ? "일시정지"
-      : state.timerStatus === "paused"
-        ? "재개"
-        : "시작";
+    const status = state.mode === "stopwatch" ? state.stopwatchStatus : state.timerStatus;
+    pipStartButton.textContent = status === "running" ? "일시정지" : status === "paused" ? "재개" : "시작";
   }
+  updatePipTimerInputs();
 }
 
 async function openPip() {
@@ -286,17 +405,74 @@ async function openPip() {
   pipWindow.document.body.className = `pip-body ${state.theme} ${state.mode}`;
   pipWindow.document.body.innerHTML = `
     <main class="pip-view" aria-live="polite">
+      <div class="pip-mode-switch" aria-label="PIP 모드 선택">
+        <button class="mode-button" type="button" data-pip-mode="timer">타이머</button>
+        <button class="mode-button" type="button" data-pip-mode="stopwatch">스톱워치</button>
+        <button class="mode-button" type="button" data-pip-mode="clock">시계</button>
+      </div>
       <div class="pip-time"></div>
+      <div class="pip-timer-settings" hidden>
+        <label>
+          <span>시</span>
+          <input type="number" min="0" max="99" inputmode="numeric" data-pip-time="hours">
+        </label>
+        <label>
+          <span>분</span>
+          <input type="number" min="0" max="59" inputmode="numeric" data-pip-time="minutes">
+        </label>
+        <label>
+          <span>초</span>
+          <input type="number" min="0" max="59" inputmode="numeric" data-pip-time="seconds">
+        </label>
+      </div>
       <div class="pip-controls" hidden>
-        <button class="primary-button" type="button" data-pip-start>시작</button>
-        <button type="button" data-pip-reset>초기화</button>
+        <div class="pip-button-row">
+          <button class="primary-button" type="button" data-pip-start>시작</button>
+          <button type="button" data-pip-reset>초기화</button>
+        </div>
       </div>
     </main>
   `;
-  pipWindow.document.querySelector("[data-pip-start]").addEventListener("click", () => {
-    state.timerStatus === "running" ? pauseTimer() : startTimer();
+  pipWindow.document.querySelectorAll("[data-pip-mode]").forEach((button) => {
+    button.addEventListener("click", () => setMode(button.dataset.pipMode));
   });
-  pipWindow.document.querySelector("[data-pip-reset]").addEventListener("click", resetTimer);
+  pipWindow.document.querySelectorAll("[data-pip-time]").forEach((input) => {
+    const updateFromPipInputs = () => {
+      if (state.timerStatus === "running") return;
+      const getValue = (name, max) => {
+        const target = pipWindow.document.querySelector(`[data-pip-time="${name}"]`);
+        return clampNumber(target.value, 0, max);
+      };
+      const duration = (
+        (getValue("hours", 99) * 3600)
+        + (getValue("minutes", 59) * 60)
+        + getValue("seconds", 59)
+      ) * 1000;
+      state.timerStatus = "idle";
+      state.initialMs = duration;
+      state.remainingMs = duration;
+      clearDoneEffects();
+      setInputsFromMs(duration);
+      localStorage.setItem(STORAGE_KEYS.duration, String(duration));
+      setStatus("대기 중");
+      render();
+    };
+    input.addEventListener("input", updateFromPipInputs);
+    input.addEventListener("change", () => {
+      input.value = clampNumber(input.value, Number(input.min), Number(input.max));
+      updateFromPipInputs();
+    });
+  });
+  pipWindow.document.querySelector("[data-pip-start]").addEventListener("click", () => {
+    if (state.mode === "stopwatch") {
+      state.stopwatchStatus === "running" ? pauseStopwatch() : startStopwatch();
+    } else {
+      state.timerStatus === "running" ? pauseTimer() : startTimer();
+    }
+  });
+  pipWindow.document.querySelector("[data-pip-reset]").addEventListener("click", () => {
+    state.mode === "stopwatch" ? resetStopwatch() : resetTimer();
+  });
   pipWindow.addEventListener("pagehide", () => {
     pipWindow = null;
     setStatus(state.mode === "clock" ? "시계 모드" : "PIP 창 닫힘");
@@ -335,6 +511,7 @@ async function playAlarm() {
 
 function bindEvents() {
   elements.timerModeButton.addEventListener("click", () => setMode("timer"));
+  elements.stopwatchModeButton.addEventListener("click", () => setMode("stopwatch"));
   elements.clockModeButton.addEventListener("click", () => setMode("clock"));
 
   [elements.hoursInput, elements.minutesInput, elements.secondsInput].forEach((input) => {
@@ -378,6 +555,10 @@ function bindEvents() {
   });
 
   elements.resetButton.addEventListener("click", resetTimer);
+  elements.stopwatchStartPauseButton.addEventListener("click", () => {
+    state.stopwatchStatus === "running" ? pauseStopwatch() : startStopwatch();
+  });
+  elements.stopwatchResetButton.addEventListener("click", resetStopwatch);
 
   elements.themeToggle.addEventListener("click", () => {
     state.theme = state.theme === "dark" ? "light" : "dark";
@@ -390,6 +571,39 @@ function bindEvents() {
       setStatus("PIP 모드를 열 수 없습니다.");
     });
   });
+
+  elements.fullscreenButton.addEventListener("click", async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await elements.timePanel.requestFullscreen();
+      }
+    } catch {
+      setStatus("전체화면 모드를 열 수 없습니다.");
+    }
+    render();
+  });
+  elements.fullscreenExitButton.addEventListener("click", () => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => setStatus("전체화면 모드를 종료할 수 없습니다."));
+    }
+  });
+  elements.fullscreenStartPauseButton.addEventListener("click", () => {
+    if (state.mode === "stopwatch") {
+      state.stopwatchStatus === "running" ? pauseStopwatch() : startStopwatch();
+    } else if (state.mode === "timer") {
+      state.timerStatus === "running" ? pauseTimer() : startTimer();
+    }
+  });
+  elements.fullscreenResetButton.addEventListener("click", () => {
+    if (state.mode === "stopwatch") resetStopwatch();
+    if (state.mode === "timer") resetTimer();
+  });
+  elements.fullscreenModeButtons.forEach((button) => {
+    button.addEventListener("click", () => setMode(button.dataset.fullscreenMode));
+  });
+  document.addEventListener("fullscreenchange", render);
 
   elements.alarmToggle.addEventListener("click", () => {
     state.alarmEnabled = !state.alarmEnabled;
@@ -421,8 +635,14 @@ function bindEvents() {
       state.timerStatus === "running" ? pauseTimer() : startTimer();
     }
 
-    if (event.key.toLowerCase() === "r" && state.mode === "timer") {
-      resetTimer();
+    if (event.code === "Space" && state.mode === "stopwatch") {
+      event.preventDefault();
+      state.stopwatchStatus === "running" ? pauseStopwatch() : startStopwatch();
+    }
+
+    if (event.key.toLowerCase() === "r") {
+      if (state.mode === "timer") resetTimer();
+      if (state.mode === "stopwatch") resetStopwatch();
     }
   });
 }
@@ -431,7 +651,7 @@ function init() {
   setInputsFromMs(state.initialMs);
   bindEvents();
   applyTheme();
-  setMode(state.mode === "clock" ? "clock" : "timer");
+  setMode(["timer", "stopwatch", "clock"].includes(state.mode) ? state.mode : "timer");
   startTicker();
 }
 
