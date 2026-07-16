@@ -305,7 +305,7 @@ function render() {
       ? "재개"
       : "시작";
   elements.alarmToggle.textContent = state.alarmEnabled ? "알람 켜짐" : "알람 꺼짐";
-  elements.fullscreenButton.textContent = document.fullscreenElement ? "전체화면 종료" : "전체화면 열기";
+  elements.fullscreenButton.textContent = getFullscreenElement() ? "전체화면 종료" : "전체화면 열기";
   const hasFullscreenControls = state.mode !== "clock";
   elements.fullscreenControls.hidden = !hasFullscreenControls;
   elements.fullscreenModeButtons.forEach((button) => {
@@ -349,6 +349,30 @@ function flashPip() {
   pipWindow.document.body.classList.add("done");
 }
 
+function getFullscreenElement() {
+  return document.fullscreenElement || document.webkitFullscreenElement || null;
+}
+
+async function enterFullscreen() {
+  if (elements.timePanel.requestFullscreen) {
+    await elements.timePanel.requestFullscreen();
+  } else if (elements.timePanel.webkitRequestFullscreen) {
+    elements.timePanel.webkitRequestFullscreen();
+  } else {
+    throw new Error("Fullscreen API is not supported.");
+  }
+}
+
+async function exitFullscreen() {
+  if (document.exitFullscreen) {
+    await document.exitFullscreen();
+  } else if (document.webkitExitFullscreen) {
+    document.webkitExitFullscreen();
+  } else {
+    throw new Error("Fullscreen API is not supported.");
+  }
+}
+
 function updatePip() {
   if (!pipWindow || pipWindow.closed) return;
   const pipTime = pipWindow.document.querySelector(".pip-time");
@@ -384,7 +408,12 @@ function updatePip() {
 
 async function openPip() {
   if (!("documentPictureInPicture" in window)) {
-    setStatus("현재 브라우저에서는 PIP 모드를 지원하지 않습니다. Chrome 최신 버전 사용을 권장합니다.");
+    try {
+      await enterFullscreen();
+      setStatus("모바일 브라우저에서 PIP를 지원하지 않아 전체화면으로 실행했습니다.");
+    } catch {
+      setStatus("현재 브라우저에서는 PIP 및 전체화면 모드를 지원하지 않습니다.");
+    }
     return;
   }
 
@@ -574,10 +603,10 @@ function bindEvents() {
 
   elements.fullscreenButton.addEventListener("click", async () => {
     try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
+      if (getFullscreenElement()) {
+        await exitFullscreen();
       } else {
-        await elements.timePanel.requestFullscreen();
+        await enterFullscreen();
       }
     } catch {
       setStatus("전체화면 모드를 열 수 없습니다.");
@@ -585,8 +614,8 @@ function bindEvents() {
     render();
   });
   elements.fullscreenExitButton.addEventListener("click", () => {
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => setStatus("전체화면 모드를 종료할 수 없습니다."));
+    if (getFullscreenElement()) {
+      exitFullscreen().catch(() => setStatus("전체화면 모드를 종료할 수 없습니다."));
     }
   });
   elements.fullscreenStartPauseButton.addEventListener("click", () => {
@@ -604,6 +633,7 @@ function bindEvents() {
     button.addEventListener("click", () => setMode(button.dataset.fullscreenMode));
   });
   document.addEventListener("fullscreenchange", render);
+  document.addEventListener("webkitfullscreenchange", render);
 
   elements.alarmToggle.addEventListener("click", () => {
     state.alarmEnabled = !state.alarmEnabled;
